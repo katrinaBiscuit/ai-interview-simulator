@@ -1,0 +1,29 @@
+# 依赖
+node_modules/
+
+# 环境变量（含 API Key，绝对不能提交）
+.env
+.env.local
+.env.*.local
+
+# 构建产物
+dist/
+
+# 临时音视频/日志
+*.mp3
+*.wav
+*.mp4
+*.webm
+*.log
+tts-smoke.*
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.trae/
+.trae-html-share-packages/
+
+# AI 交接/个人上下文文档（默认仅本地，不随 GitHub 公开；如确认可公开再删除本行）
+Trae交接文档.md

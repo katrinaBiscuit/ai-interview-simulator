@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 面试模拟官 · 实时语音数字人 Demo</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo">面</div>
+          <div class="brand-text">
+            <h1>AI 面试模拟官</h1>
+            <p class="sub">麦克风 → Web Speech ASR → GLM 大模型 → Edge TTS → Spatius AvatarKit</p>
+          </div>
+        </div>
+        <div class="status-cluster">
+          <div class="view-switch" role="group" aria-label="界面模式切换">
+            <button type="button" id="roomViewBtn" class="view-switch-btn">面试间</button>
+            <button type="button" id="benchViewBtn" class="view-switch-btn active">测试台</button>
+          </div>
+          <span id="connPill" class="pill pill-gray">数字人未连接</span>
+          <span id="phasePill" class="pill pill-gray">待开始</span>
+        </div>
+      </header>
+
+      <div id="configBanner" class="banner banner-warn hidden">
+        <strong>还差一点配置：</strong>
+        <span id="configBannerText"></span>
+        请参考 <code>docs/注册指引.md</code>，把 Key 填入项目根目录的 <code>.env</code> 后重启服务。
+      </div>
+
+      <main class="layout">
+        <section class="stage-card">
+          <div class="room-bar">
+            <div class="room-bar-title"><span class="room-live-dot"></span>视频面试间 · Nadia</div>
+            <div class="room-bar-status" id="roomStatusText">待开始</div>
+          </div>
+          <div id="stage" class="stage">
+            <div id="loadingOverlay" class="overlay">
+              <div class="loader"></div>
+              <p id="loadingText">正在加载数字人资源…</p>
+            </div>
+            <div id="startOverlay" class="overlay hidden">
+              <div class="setup-card">
+                <h2 class="setup-title">面试设置</h2>
+                <label class="setup-label" for="styleSelect">面试官风格</label>
+                <select id="styleSelect" class="setup-input">
+                  <option value="standard" selected>常规专业面（默认）</option>
+                  <option value="stress">压力面试（犀利质疑、专挑漏洞）</option>
+                  <option value="friendly">亲和 HR 初面（温和鼓励、关注动机）</option>
+                  <option value="deepdive">专业深挖面（刨根问底、抠细节逻辑）</option>
+                </select>
+                <p id="styleHint" class="setup-style-hint">客观专业、节奏均衡，按常见面试流程逐步推进。</p>
+                <label class="setup-label" for="jobTitleInput">目标岗位（可选）</label>
+                <input
+                  id="jobTitleInput"
+                  class="setup-input"
+                  type="text"
+                  maxlength="100"
+                  placeholder="例如：活动运营 / 用户运营 / AI 产品运营"
+                  autocomplete="off"
+                />
+                <label class="setup-label" for="jdInput">岗位 JD（可选，粘贴招聘要求）</label>
+                <textarea
+                  id="jdInput"
+                  class="setup-input setup-textarea"
+                  rows="4"
+                  maxlength="10000"
+                  placeholder="粘贴岗位职责与任职要求，面试官会据此提问；留空则使用通用面试方向。"
+                ></textarea>
+                <p class="setup-privacy">
+                  内容仅保存在本浏览器，并随对话发送给大模型以生成提问，不会写入代码或提交到 GitHub。
+                </p>
+                <label class="setup-toggle" title="开启后完全不连接数字人服务器，只用扬声器播放面试官声音，不消耗 Spatius 时长">
+                  <input type="checkbox" id="debugModeToggle" />
+                  <span>省额度调试模式（不连数字人，用扬声器测）</span>
+                </label>
+                <p class="setup-hint">
+                  勾上后不消耗 Spatius 时长：面试官声音直接从电脑喇叭出来，字幕、语音对话、打断照样能测；录正式演示视频前再取消勾选。
+                </p>
+                <button id="startBtn" class="primary-btn" disabled>资源加载中…</button>
+                <p class="hint">建议使用 Edge 浏览器并佩戴耳机，避免数字人声音被麦克风回收</p>
+              </div>
+            </div>
+            <div id="debugStageHint" class="debug-stage-hint hidden">
+              <strong>纯语音调试模式</strong>
+              <span>数字人未连接 · 不消耗 Spatius 时长 · 面试官声音由扬声器播放</span>
+            </div>
+            <div id="subtitle" class="subtitle hidden"></div>
+          </div>
+
+          <div class="controls">
+            <button id="micBtn" class="ctrl-btn" disabled title="打开或关闭麦克风：打开后浏览器才开始听你说的话并转成文字">开启麦克风</button>
+            <button id="sendVoiceBtn" class="ctrl-btn btn-send" disabled title="她没说话时按空格=发送你的话；她正在说话时按空格=只打断她不发送">发送语音 (空格)</button>
+            <button id="audioTestBtn" class="ctrl-btn bench-only">声音自检</button>
+            <label class="toggle bench-only" title="默认关闭：你说话时字幕只实时预览，说完按空格或点发送语音才发出去，绝不抢话。勾选后：停顿约0.85秒自动发送。">
+              <input type="checkbox" id="autoSendToggle" />
+              <span>自动断句发送（默认手动按空格）</span>
+            </label>
+            <label class="toggle" title="勾上后面试官说话时你直接开口说4个字以上就能插话打断她。外放音箱可能把她的声音当误触，建议戴耳机再勾。">
+              <input type="checkbox" id="bargeInToggle" />
+              <span>语音打断（开口插话）</span>
+            </label>
+            <span class="room-shortcut-hint">空格：她在说时打断 · 她说完时发送</span>
+            <select id="asrLang" class="lang-select bench-only" title="语音识别语言">
+              <option value="zh-CN" selected>识别：中文</option>
+              <option value="en-US">识别：English</option>
+            </select>
+          </div>
+        </section>
+
+        <aside class="chat-card">
+          <div id="transcript" class="transcript">
+            <div class="msg msg-system">
+              <span>对话记录会显示在这里。点击「开始对话」听完开场白后直接说话：字幕预览有错字可点击修改，说完按【空格键】发送；她说话时想插话，勾选下方「语音打断」后直接开口，或按【空格键】立刻打断她。</span>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <span class="m-label">识别断句等待</span>
+              <span id="mAsrWait" class="m-value">–</span>
+            </div>
+            <div class="metric">
+              <span class="m-label">模型首字</span>
+              <span id="mFirstToken" class="m-value">–</span>
+            </div>
+            <div class="metric">
+              <span class="m-label">首句合成完成</span>
+              <span id="mFirstAudio" class="m-value">–</span>
+            </div>
+            <div class="metric">
+              <span class="m-label">首块音频送入</span>
+              <span id="mFirstPlay" class="m-value">–</span>
+            </div>
+          </div>
+
+          <form id="textForm" class="text-input">
+            <input id="textInput" type="text" placeholder="打字回答，按回车发送" autocomplete="off" />
+            <button type="submit" class="send-btn">发送</button>
+          </form>
+        </aside>
+      </main>
+
+      <div id="toast" class="toast hidden"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

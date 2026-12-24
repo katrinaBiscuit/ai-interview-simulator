@@ -1,0 +1,29 @@
+{
+  "name": "spatius-english-coach-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "能听、能想、能说的实时数字人 Demo：Web Speech ASR -> GLM LLM -> Edge TTS -> Spatius AvatarKit",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "check:text": "node scripts/check-textguard.mjs",
+    "check:prompt": "node scripts/check-prompt.mjs",
+    "check:dom": "node scripts/check-dom-ids.mjs",
+    "test:e2e": "node scripts/e2e-no-avatar.mjs",
+    "bench:latency": "node scripts/bench-latency.mjs"
+  },
+  "dependencies": {
+    "@spatius/avatarkit": "^1.3.14",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "msedge-tts": "^2.1.1"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "vite": "^8.4.5"
+  }
+}
